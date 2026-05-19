@@ -6,8 +6,11 @@ import joshxviii.plantz.ai.goal.FurthestAttackableTargetGoal
 import joshxviii.plantz.ai.goal.ProjectileAttackGoal
 import joshxviii.plantz.entity.projectile.Needle
 import net.minecraft.core.BlockPos
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.tags.BlockTags
 import net.minecraft.util.RandomSource
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
@@ -30,8 +33,11 @@ class Cactus(type: EntityType<out Plant>, level: Level) : Plant(PazEntities.CACT
             random: RandomSource
         ): Boolean {
             val blockBelow = level.getBlockState(pos.below())
-            return checkValidSpawn(level, pos)
-                    && (blockBelow.`is`(PLANTABLE) || blockBelow.`is`(BlockTags.SAND) || blockBelow.`is`(Blocks.SOUL_SAND))
+            return checkValidSpawn(level, pos) && canCactusSurviveOn(blockBelow)
+        }
+
+        fun canCactusSurviveOn(block: BlockState): Boolean {
+            return block.`is`(PLANTABLE) || block.`is`(BlockTags.SAND) || block.`is`(Blocks.SOUL_SAND) || block.`is`(Blocks.CACTUS)
         }
     }
 
@@ -56,6 +62,11 @@ class Cactus(type: EntityType<out Plant>, level: Level) : Plant(PazEntities.CACT
     }
 
     override fun canSurviveOn(block: BlockState): Boolean {
-        return super.canSurviveOn(block) || block.`is`(BlockTags.SAND) || block.`is`(Blocks.SOUL_SAND)
+        return super.canSurviveOn(block) || canCactusSurviveOn(block)
+    }
+
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean {
+        if (source.`is`(DamageTypes.CACTUS)) return false
+        return super.hurtServer(level, source, damage)
     }
 }
